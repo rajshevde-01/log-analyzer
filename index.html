@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus Log Analyzer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.4/moment.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-moment"></script>
+</head>
+<body>
+    <div class="background-effects">
+        <div class="glow-orb orb-1"></div>
+        <div class="glow-orb orb-2"></div>
+        <div class="glow-orb orb-3"></div>
+    </div>
+
+    <div class="dashboard-container">
+        <!-- Sidebar -->
+        <aside class="sidebar glass-panel">
+            <div class="brand">
+                <div class="logo-icon"><i class="fa-solid fa-server"></i></div>
+                <h1>Nexus<span>Logs</span></h1>
+            </div>
+            
+            <nav class="nav-menu">
+                <a href="#" class="nav-item active">
+                    <i class="fa-solid fa-chart-pie"></i>
+                    <span>Overview</span>
+                </a>
+                <a href="#" class="nav-item">
+                    <i class="fa-solid fa-magnifying-glass-chart"></i>
+                    <span>Explorer</span>
+                </a>
+                <a href="#" class="nav-item">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    <span>Alerts</span>
+                    <span class="badge error-badge" id="nav-error-badge">0</span>
+                </a>
+                <a href="#" class="nav-item">
+                    <i class="fa-solid fa-gear"></i>
+                    <span>Settings</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="upload-zone" id="upload-zone">
+                    <input type="file" id="file-input" accept=".log,.txt,text/plain" hidden>
+                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                    <p>Drop log file here</p>
+                    <button class="btn-primary" onclick="document.getElementById('file-input').click()">Browse Files</button>
+                    <div class="sample-data-prompt">
+                        <span class="text-muted">or</span>
+                        <button class="btn-text" id="load-sample-btn">Load Sample Data</button>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="top-header glass-panel">
+                <div class="search-bar">
+                    <i class="fa-solid fa-search"></i>
+                    <input type="text" id="global-search" placeholder="Search logs across all fields... (e.g. error, timeout, userId)">
+                </div>
+                <div class="header-actions">
+                    <button class="icon-btn" title="Refresh" id="refresh-btn"><i class="fa-solid fa-rotate-right"></i></button>
+                    <button class="icon-btn" title="Export" id="export-btn"><i class="fa-solid fa-download"></i></button>
+                    <div class="user-profile">
+                        <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Admin" alt="Admin" class="avatar">
+                    </div>
+                </div>
+            </header>
+
+            <div class="content-grid">
+                <!-- Metrics -->
+                <div class="metrics-row">
+                    <div class="metric-card glass-panel stat-total">
+                        <div class="metric-icon"><i class="fa-solid fa-file-lines"></i></div>
+                        <div class="metric-info">
+                            <p class="metric-label">Total Logs</p>
+                            <h2 class="metric-value" id="stat-total">0</h2>
+                        </div>
+                    </div>
+                    <div class="metric-card glass-panel stat-error">
+                        <div class="metric-icon"><i class="fa-solid fa-circle-exclamation"></i></div>
+                        <div class="metric-info">
+                            <p class="metric-label">Errors</p>
+                            <h2 class="metric-value" id="stat-error">0</h2>
+                        </div>
+                    </div>
+                    <div class="metric-card glass-panel stat-warning">
+                        <div class="metric-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                        <div class="metric-info">
+                            <p class="metric-label">Warnings</p>
+                            <h2 class="metric-value" id="stat-warning">0</h2>
+                        </div>
+                    </div>
+                    <div class="metric-card glass-panel stat-info">
+                        <div class="metric-icon"><i class="fa-solid fa-info-circle"></i></div>
+                        <div class="metric-info">
+                            <p class="metric-label">Info</p>
+                            <h2 class="metric-value" id="stat-info">0</h2>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chart -->
+                <div class="chart-section glass-panel">
+                    <div class="section-header">
+                        <h3>Log Activity Timeline</h3>
+                        <div class="chart-controls">
+                            <select id="time-range-select" class="glass-select">
+                                <option value="all">All Time</option>
+                                <option value="1h">Last Hour</option>
+                                <option value="24h">Last 24 Hours</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="timelineChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Data Table -->
+                <div class="table-section glass-panel">
+                    <div class="section-header">
+                        <h3>Log Entries</h3>
+                        <div class="table-filters">
+                            <div class="filter-group">
+                                <label>Level:</label>
+                                <select id="level-filter" class="glass-select">
+                                    <option value="ALL">All Levels</option>
+                                    <option value="ERROR">Error</option>
+                                    <option value="WARN">Warning</option>
+                                    <option value="INFO">Info</option>
+                                    <option value="DEBUG">Debug</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table id="logs-table">
+                            <thead>
+                                <tr>
+                                    <th width="180">Timestamp</th>
+                                    <th width="100">Level</th>
+                                    <th width="150">Service/Component</th>
+                                    <th>Message</th>
+                                    <th width="80">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="logs-table-body">
+                                <tr>
+                                    <td colspan="5" class="empty-state">
+                                        <div class="empty-content">
+                                            <i class="fa-solid fa-file-arrow-up"></i>
+                                            <p>No logs loaded. Upload a file or load sample data to begin analyzing.</p>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="table-pagination">
+                        <span class="page-info" id="page-info">Showing 0 of 0 entries</span>
+                        <div class="pagination-controls">
+                            <button class="btn-icon" id="prev-page" disabled><i class="fa-solid fa-chevron-left"></i></button>
+                            <span id="current-page">1</span>
+                            <button class="btn-icon" id="next-page" disabled><i class="fa-solid fa-chevron-right"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Log Details Modal -->
+    <div class="modal-overlay" id="details-modal">
+        <div class="modal-content glass-panel">
+            <div class="modal-header">
+                <h3>Log Details</h3>
+                <button class="close-btn" id="close-modal"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body" id="modal-body">
+                <!-- Content generated via JS -->
+            </div>
+            <div class="modal-footer">
+                <button class="btn-primary" id="copy-log-btn"><i class="fa-solid fa-copy"></i> Copy Raw</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
