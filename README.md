@@ -38,7 +38,7 @@ You only need a modern web browser to run this application.
 - `app.js` - Logic for file handling, RegEx log parsing, sample data generation, table pagination/filtering, and Chart.js integration.
 
 ## 📝 Log Format Support
-The parser is designed to handle standard structured logs out of the box. It primarily looks for:
+The parser is designed to handle standard structured logs out of the box. It primarily look for:
 - **Timestamps** (e.g., ISO 8601 formats)
 - **Levels** (`ERROR`, `WARN`, `INFO`, `DEBUG`)
 - **Components/Services** enclosed in brackets or directly preceding the message
